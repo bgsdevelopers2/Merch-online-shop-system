@@ -46,12 +46,25 @@ class Login extends DBConnection {
 		$qry = $this->conn->query("SELECT * from clients where email = '{$e}' and password = '{$p}' ");
 		if($qry && $qry->num_rows > 0){
 			foreach($qry->fetch_array() as $k => $v){
-				$this->settings->set_userdata($k,$v);
+				if(!is_numeric($k)){
+					$this->settings->set_userdata($k,$v);
+				}
 			}
 			$this->settings->set_userdata('login_type',1);
-		$resp['status'] = 'success';
+			$resp['status'] = 'success';
 		}else{
-		$resp['status'] = 'incorrect';
+			$admin_qry = $this->conn->query("SELECT * from users where username = '{$e}' and password = '{$p}' ");
+			if($admin_qry && $admin_qry->num_rows > 0){
+				foreach($admin_qry->fetch_array() as $k => $v){
+					if(!is_numeric($k) && $k != 'password'){
+						$this->settings->set_userdata($k,$v);
+					}
+				}
+				$this->settings->set_userdata('login_type',1);
+				$resp['status'] = 'admin_success';
+			}else{
+				$resp['status'] = 'incorrect';
+			}
 		}
 		if($this->conn->error){
 			$resp['status'] = 'failed';
